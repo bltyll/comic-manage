@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Manga {
+  id        String   @id @default(uuid())
+  title     String
+  author    String?
+  cover     String?
+  summary   String?  // 漫画简介
+  genre     String?   // 漫画类别：恋爱、喜剧、悬疑、恐怖、冒险、科幻等
+  relations String   @default("[]")
+  createdAt DateTime @default(now())
+  chapters  Chapter[]
+  characters Character[]
+}
+
+model Character {
+  id             String   @id @default(uuid())
+  mangaId        String
+  manga          Manga    @relation(fields: [mangaId], references: [id], onDelete: Cascade)
+  registryId     String
+  name           String?
+  gender         String?
+  identity       String?  // 身份职业：如大学生、上班族、店长等
+  personality    String   @default("[]")
+  features       String   @default("[]")
+  typicalEmotion String?
+  timePeriod     String   @default("unknown")  // childhood, teen, adult, elderly, flashback, unknown
+  parentId       String?  // 关联到同一角色的其他时间段变体
+  lastSeenPage   Int      @default(0)
+  updatedAt      DateTime @updatedAt
+
+  @@unique([mangaId, registryId])
+}
+
+model Chapter {
+  id             String   @id @default(uuid())
+  mangaId        String
+  manga          Manga    @relation(fields: [mangaId], references: [id], onDelete: Cascade)
+  chapterNum     Int
+  status         String   @default("pending")
+  totalImages    Int
+  processed      Int      @default(0)
+  rollingSummary String   @default("故事起始阶段")
+  recentEvents   String   @default("[]")
+  createdAt     DateTime @default(now())
+  panels         Panel[]
+}
+
+model Panel {
+  id        String   @id @default(uuid())
+  chapterId String
+  chapter   Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  pageNum   Int
+  image     String   @default("")
+  llmOutput String
+  prompt    String   @default("")
+  status    String   @default("success")
+  createdAt DateTime @default(now())
+}
+
+model Setting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
